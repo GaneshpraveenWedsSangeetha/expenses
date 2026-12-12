@@ -61,7 +61,9 @@ h2{font-size:20px;color:var(--maroon)}
 .ent{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eee2c6;flex-wrap:wrap}
 .ent .t{flex:1 1 140px}.ent .t small{display:block;opacity:.6;font-size:12px}
 .tag{font-size:11px;padding:3px 9px;border-radius:20px;background:#f3dede;color:var(--red);cursor:pointer;border:0;font-family:inherit}
-.tag.p{background:#dcefe4;color:var(--leaf)}
+.tag.p{background:#dcefe4;color:var(--leaf)}.tag.h{background:#fdecc8;color:#9a6a1c}
+.pb{height:4px;background:#eadfc4;border-radius:4px;overflow:hidden;width:100%}.pb i{display:block;height:100%;background:var(--leaf);border-radius:4px;transition:width 1s}
+.ent .m{text-align:right}.ent .m small{display:block;font-size:12px;opacity:.7}
 .ic{background:none;border:0;cursor:pointer;font-size:16px;padding:3px 6px;border-radius:6px}.ic:hover{background:#eadfc4}
 .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .empty{opacity:.6;padding:8px 0;font-size:13px}
@@ -98,6 +100,7 @@ h2{font-size:20px;color:var(--maroon)}
       <div class="card"><span>Spent</span><b id="tS">0</b></div>
       <div class="card" id="cR"><span>Remaining</span><b id="tR">0</b></div>
       <div class="card"><span>Paid So Far</span><b id="tP">0</b></div>
+      <div class="card"><span>Balance To Pay</span><b id="tD">0</b></div>
     </div>
     <div class="charts">
       <div class="card"><canvas id="c1"></canvas></div>
@@ -166,31 +169,35 @@ function modal(title,fields,save){
   form.elements[fields[0].k].focus();
 }
 
+const st=e=>{const p=+e.paid_amount||0,a=+e.amount||0;return p>=a&&a>0?{t:'Paid',c:'p'}:p>0?{t:'Partial',c:'h'}:{t:'Pending',c:''}};
+const pc=e=>+e.amount>0?Math.min(100,(+e.paid_amount||0)/e.amount*100):0;
+const pp=v=>{const a=+v.amount||0,p=+v.paid_amount||0;return{paid_amount:p,paid:a>0&&p>=a}};
+const pd1=e=>Math.min(+e.paid_amount||0,+e.amount||0);
 /* ---------- render ---------- */
 function render(){
-  const B=sum(cats.map(c=>c.budget)),S=sum(ents.map(e=>e.amount)),P=sum(ents.filter(e=>e.paid).map(e=>e.amount));
-  cu('#tB',B);cu('#tS',S);cu('#tR',B-S);cu('#tP',P);
+  const B=sum(cats.map(c=>c.budget)),S=sum(ents.map(e=>e.amount)),P=sum(ents.map(pd1));
+  cu('#tB',B);cu('#tS',S);cu('#tR',B-S);cu('#tP',P);cu('#tD',S-P);
   $('#cR').className='card '+(B-S<0?'neg':'pos');
   charts();
   $('#list').innerHTML=cats.map((c,i)=>{
     const es=ents.filter(e=>e.category_id===c.id),sp=sum(es.map(e=>e.amount)),pct=c.budget>0?Math.min(100,sp/c.budget*100):(sp?100:0);
     return `<div class="cat ${open.has(c.id)?'open':''}" style="animation-delay:${i*60}ms">
-      <div class="ch" data-a="tog" data-id="${c.id}"><div class="n">${esc(c.name)}<small>${es.length} entr${es.length==1?'y':'ies'}</small></div>
+      <div class="ch" data-a="tog" data-id="${c.id}"><div class="n">${esc(c.name)}<small>${es.length} entr${es.length==1?'y':'ies'} · paid ${fmt(sum(es.map(pd1)))}</small></div>
       <div class="amt">${fmt(sp)}<small>of ${fmt(c.budget)} · ${c.budget-sp<0?'over by '+fmt(sp-c.budget):fmt(c.budget-sp)+' left'}</small></div></div>
       <div class="prog"><i class="${sp>c.budget?'over':''}" data-w="${pct}"></i></div>
       <div class="body">${es.length?es.map(e=>`<div class="ent"><div class="t">${esc(e.title)}<small>${e.spent_on||''}${e.note?' · '+esc(e.note):''}</small></div>
-        <b>${fmt(e.amount)}</b><button class="tag ${e.paid?'p':''}" data-a="paid" data-id="${e.id}">${e.paid?'Paid':'Pending'}</button>
-        <button class="ic" data-a="editEnt" data-id="${e.id}" title="Edit">✏️</button><button class="ic" data-a="delEnt" data-id="${e.id}" title="Delete">🗑️</button></div>`).join(''):'<div class="empty">No entries yet</div>'}
+        <div class="m"><b>${fmt(e.amount)}</b><small>paid ${fmt(e.paid_amount)} · due ${fmt(Math.max(0,e.amount-e.paid_amount))}</small></div><button class="tag ${st(e).c}" data-a="paid" data-id="${e.id}">${st(e).t}</button><button class="ic" data-a="addPay" data-id="${e.id}" title="Add payment">💰</button>
+        <button class="ic" data-a="editEnt" data-id="${e.id}" title="Edit">✏️</button><button class="ic" data-a="delEnt" data-id="${e.id}" title="Delete">🗑️</button><div class="pb"><i style="width:${pc(e)}%"></i></div></div>`).join(''):'<div class="empty">No entries yet</div>'}
         <div class="acts"><button class="b s" data-a="addEnt" data-id="${c.id}">+ Add Entry</button><button class="b o s" data-a="editCat" data-id="${c.id}">Edit Category</button><button class="b o s" data-a="delCat" data-id="${c.id}">Delete</button></div></div></div>`}).join('');
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.prog i').forEach(i=>i.style.width=i.dataset.w+'%')));
 }
 function charts(){
   const names=cats.map(c=>c.name),bud=cats.map(c=>+c.budget),spt=cats.map(c=>sum(ents.filter(e=>e.category_id===c.id).map(e=>e.amount)));
-  const opt={responsive:true,maintainAspectRatio:false,animation:{duration:1400,easing:'easeOutQuart'}};
+  const pd=cats.map(c=>sum(ents.filter(e=>e.category_id===c.id).map(pd1)));const opt={responsive:true,maintainAspectRatio:false,animation:{duration:1400,easing:'easeOutQuart'}};
   if(ch1)ch1.destroy();if(ch2)ch2.destroy();
   ch1=new Chart($('#c1'),{type:'doughnut',data:{labels:names,datasets:[{data:bud,backgroundColor:COL,borderColor:'#fffaf0',borderWidth:3}]},
     options:{...opt,cutout:'58%',plugins:{title:{display:true,text:'Budget split'},legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.label+': '+fmt(c.raw)}}}}});
-  ch2=new Chart($('#c2'),{type:'bar',data:{labels:names,datasets:[{label:'Budget',data:bud,backgroundColor:'#e6d3a6',borderRadius:6},{label:'Spent',data:spt,backgroundColor:'#a3152e',borderRadius:6}]},
+  ch2=new Chart($('#c2'),{type:'bar',data:{labels:names,datasets:[{label:'Budget',data:bud,backgroundColor:'#e6d3a6',borderRadius:6},{label:'Spent',data:spt,backgroundColor:'#a3152e',borderRadius:6},{label:'Paid',data:pd,backgroundColor:'#2f6b4f',borderRadius:6}]},
     options:{...opt,plugins:{title:{display:true,text:'Budget vs Spent'},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+fmt(c.raw)}}},scales:{y:{ticks:{callback:v=>'₹'+v/1000+'k'}},x:{ticks:{maxRotation:60,font:{size:10}}}}}});
 }
 
@@ -202,12 +209,13 @@ document.addEventListener('click',e=>{
   if(a==='addCat')modal('New Category',[{k:'name',l:'Category name'},{k:'budget',l:'Budget (₹)',t:'number',v:0}],v=>run(sb.from('categories').insert({name:v.name,budget:+v.budget,sort:cats.length+1})));
   if(a==='editCat')modal('Edit Category',[{k:'name',l:'Name',v:c.name},{k:'budget',l:'Budget (₹)',t:'number',v:c.budget}],v=>run(sb.from('categories').update({name:v.name,budget:+v.budget}).eq('id',id)));
   if(a==='delCat'&&confirm('Delete "'+c.name+'" and all its entries?'))run(sb.from('categories').delete().eq('id',id));
-  if(a==='addEnt'){open.add(id);modal('Add Entry · '+c.name,[{k:'title',l:'What was it for?'},{k:'amount',l:'Amount (₹)',t:'number'},{k:'spent_on',l:'Date',t:'date',v:new Date().toISOString().slice(0,10)},{k:'note',l:'Note (optional)',o:1},{k:'paid',l:'Already paid',t:'checkbox'}],
-    v=>run(sb.from('entries').insert({category_id:id,title:v.title,amount:+v.amount,spent_on:v.spent_on,note:v.note,paid:v.paid})))}
-  if(a==='editEnt')modal('Edit Entry',[{k:'title',l:'Title',v:en.title},{k:'amount',l:'Amount (₹)',t:'number',v:en.amount},{k:'spent_on',l:'Date',t:'date',v:en.spent_on},{k:'note',l:'Note',o:1,v:en.note},{k:'paid',l:'Already paid',t:'checkbox',v:en.paid}],
-    v=>run(sb.from('entries').update({title:v.title,amount:+v.amount,spent_on:v.spent_on,note:v.note,paid:v.paid}).eq('id',id)));
+  if(a==='addEnt'){open.add(id);modal('Add Entry · '+c.name,[{k:'title',l:'What was it for?'},{k:'amount',l:'Amount (₹)',t:'number'},{k:'spent_on',l:'Date',t:'date',v:new Date().toISOString().slice(0,10)},{k:'note',l:'Note (optional)',o:1},{k:'paid_amount',l:'Amount paid so far (₹)',t:'number',o:1,v:0}],
+    v=>run(sb.from('entries').insert({category_id:id,title:v.title,amount:+v.amount,spent_on:v.spent_on,note:v.note,...pp(v)})))}
+  if(a==='editEnt')modal('Edit Entry',[{k:'title',l:'Title',v:en.title},{k:'amount',l:'Amount (₹)',t:'number',v:en.amount},{k:'spent_on',l:'Date',t:'date',v:en.spent_on},{k:'note',l:'Note',o:1,v:en.note},{k:'paid_amount',l:'Amount paid so far (₹)',t:'number',o:1,v:en.paid_amount}],
+    v=>run(sb.from('entries').update({title:v.title,amount:+v.amount,spent_on:v.spent_on,note:v.note,...pp(v)}).eq('id',id)));
   if(a==='delEnt'&&confirm('Delete this entry?'))run(sb.from('entries').delete().eq('id',id));
-  if(a==='paid')run(sb.from('entries').update({paid:!en.paid}).eq('id',id));
+  if(a==='paid'){const full=+en.paid_amount>=+en.amount&&+en.amount>0;run(sb.from('entries').update(full?{paid_amount:0,paid:false}:{paid_amount:en.amount,paid:true}).eq('id',id))}
+  if(a==='addPay')modal('Add Payment · '+en.title,[{k:'amt',l:'Amount paid now (₹) · balance '+fmt(Math.max(0,en.amount-en.paid_amount)),t:'number'}],v=>{const p=(+en.paid_amount||0)+(+v.amt||0);return run(sb.from('entries').update({paid_amount:p,paid:p>=+en.amount}).eq('id',id))});
 });
 init();
 </script>
