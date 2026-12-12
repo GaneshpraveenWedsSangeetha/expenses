@@ -72,6 +72,8 @@ h2{font-size:20px;color:var(--maroon)}
 #modal h3{margin-bottom:14px;color:var(--maroon)}
 #modal .row{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
 #setup{background:#fff3cd;padding:12px;border-radius:10px;font-size:13px;margin-bottom:12px}
+body.ro [data-a="addCat"],body.ro [data-a="addEnt"],body.ro [data-a="editCat"],body.ro [data-a="delCat"],body.ro [data-a="editEnt"],body.ro [data-a="delEnt"],body.ro [data-a="addPay"]{display:none}
+body.ro .tag{pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -91,7 +93,7 @@ h2{font-size:20px;color:var(--maroon)}
 
 <div id="app" hidden>
   <header>
-    <div><h1 class="script">Wedding Budget</h1><small>Ganeshpraveen &amp; Sangeetha · 11 Feb 2027</small></div>
+    <div><h1 class="script">Wedding Budget</h1><small>Ganeshpraveen &amp; Sangeetha · 11 Feb 2027<b id="role"></b></small></div>
     <button class="b o s" id="out" style="color:var(--gold2)">Logout</button>
   </header>
   <main>
@@ -132,17 +134,22 @@ function show(loggedIn){$('#login').hidden=loggedIn;$('#app').hidden=!loggedIn}
 async function init(){
   if(!ready){show(false);$('#setup').hidden=false;return}
   const {data}=await sb.auth.getSession();
-  if(data.session){show(true);await load()}else show(false);
+  if(data.session){await setRole();show(true);await load()}else show(false);
 }
 $('#lf').onsubmit=async e=>{
   e.preventDefault();
   if(!ready)return;
   const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
   if(error){$('#err').textContent=error.message;return}
-  $('#err').textContent='';show(true);await load();
+  $('#err').textContent='';await setRole();show(true);await load();
 };
 $('#out').onclick=async()=>{await sb.auth.signOut();show(false)};
 
+async function setRole(){
+  const {data}=await sb.rpc('is_editor');
+  document.body.classList.toggle('ro',data!==true);
+  $('#role').textContent=data===true?'':' · 👁 View only';
+}
 /* ---------- data ---------- */
 async function load(){
   const [c,e]=await Promise.all([sb.from('categories').select('*').order('sort'),sb.from('entries').select('*').order('spent_on',{ascending:false})]);
@@ -203,7 +210,7 @@ function charts(){
 
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-a]');if(!t)return;
+  const t=e.target.closest('[data-a]');if(!t)return;if(document.body.classList.contains('ro')&&t.dataset.a!=='tog')return;
   const a=t.dataset.a,id=t.dataset.id,c=cats.find(x=>x.id===id),en=ents.find(x=>x.id===id);
   if(a==='tog'){open.has(id)?open.delete(id):open.add(id);t.closest('.cat').classList.toggle('open')}
   if(a==='addCat')modal('New Category',[{k:'name',l:'Category name'},{k:'budget',l:'Budget (₹)',t:'number',v:0}],v=>run(sb.from('categories').insert({name:v.name,budget:+v.budget,sort:cats.length+1})));
