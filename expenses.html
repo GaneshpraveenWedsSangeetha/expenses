@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wedding Budget · Ganeshpraveen & Sangeetha</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<style>
+:root{--maroon:#5c0e1e;--red:#a3152e;--gold:#c8963e;--gold2:#f0d28a;--ivory:#fbf3e2;--leaf:#2f6b4f;--ink:#3a1a1f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px Poppins,sans-serif;background:var(--ivory);color:var(--ink);min-height:100vh}
+[hidden]{display:none!important}
+.b{background:var(--gold);color:var(--maroon);border:0;padding:10px 20px;border-radius:30px;font:600 14px Poppins;cursor:pointer;transition:.25s}
+.b:hover{background:var(--maroon);color:var(--gold2);transform:translateY(-2px)}
+.b.o{background:transparent;border:1.5px solid var(--gold);color:inherit}
+.b.s{padding:6px 14px;font-size:13px}
+.script{font-family:'Great Vibes',cursive;font-weight:400}
+@keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes drift{50%{background-position:100% 100%}}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#5c0e1e,#a3152e,#5c0e1e,#7d1228);background-size:300% 300%;animation:drift 12s ease infinite}
+#login form{background:var(--ivory);padding:36px 28px;border-radius:20px;width:min(380px,100%);border:2px solid var(--gold);box-shadow:0 0 50px #f0d28a55;animation:up .9s}
+#login h1{font-size:44px;color:var(--red);text-align:center;line-height:1.1}
+#login p.sub{text-align:center;margin:6px 0 20px;opacity:.7}
+label{display:block;font-weight:500;margin-bottom:12px;font-size:13px}
+input{width:100%;padding:11px 12px;margin-top:5px;border:1.5px solid #d9c9a8;border-radius:10px;font:15px Poppins;background:#fff}
+input:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+input[type=checkbox]{width:auto;margin-right:8px}
+#err{color:var(--red);margin:8px 0;font-size:13px;min-height:18px}
+/* app */
+header{background:linear-gradient(120deg,var(--maroon),#7d1228);color:var(--gold2);padding:16px 5vw;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:10;box-shadow:0 4px 18px #0004}
+header h1{font-size:30px;line-height:1}
+header small{color:var(--ivory);opacity:.8;display:block}
+main{max-width:1100px;margin:0 auto;padding:22px 4vw 80px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.card{background:#fffaf0;border:1.5px solid #e6d3a6;border-radius:16px;padding:16px;animation:up .7s both;transition:.3s}
+.card:hover{transform:translateY(-4px);box-shadow:0 12px 26px #5c0e1e22}
+.card span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.card b{display:block;font-size:24px;margin-top:4px;color:var(--maroon)}
+.card.neg b{color:var(--red)}.card.pos b{color:var(--leaf)}
+.charts{display:grid;grid-template-columns:1fr 1.6fr;gap:14px;margin:14px 0 26px}
+.charts .card{height:340px}
+@media(max-width:760px){.charts{grid-template-columns:1fr}}
+.bar{height:18px;display:flex;justify-content:space-between;align-items:center;margin:26px 0 12px}
+h2{font-size:20px;color:var(--maroon)}
+.cat{background:#fffaf0;border:1.5px solid #e6d3a6;border-radius:16px;margin-bottom:12px;overflow:hidden;animation:up .6s both;transition:box-shadow .3s}
+.cat:hover{box-shadow:0 8px 22px #5c0e1e1a}
+.ch{padding:14px 16px;cursor:pointer;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ch .n{flex:1 1 150px;font-weight:600}
+.ch .n small{display:block;font-weight:400;opacity:.65}
+.ch .amt{text-align:right;font-weight:600}
+.ch .amt small{display:block;font-weight:400;opacity:.65}
+.prog{height:7px;background:#eadfc4;margin:0 16px 12px;border-radius:9px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--leaf));border-radius:9px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.prog i.over{background:linear-gradient(90deg,var(--gold),var(--red))}
+.body{display:none;padding:4px 16px 16px;border-top:1px dashed #d9c9a8}
+.cat.open .body{display:block;animation:up .4s}
+.ent{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eee2c6;flex-wrap:wrap}
+.ent .t{flex:1 1 140px}.ent .t small{display:block;opacity:.6;font-size:12px}
+.tag{font-size:11px;padding:3px 9px;border-radius:20px;background:#f3dede;color:var(--red);cursor:pointer;border:0;font-family:inherit}
+.tag.p{background:#dcefe4;color:var(--leaf)}
+.ic{background:none;border:0;cursor:pointer;font-size:16px;padding:3px 6px;border-radius:6px}.ic:hover{background:#eadfc4}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.empty{opacity:.6;padding:8px 0;font-size:13px}
+#modal{position:fixed;inset:0;background:#2a0710aa;display:grid;place-items:center;z-index:50;padding:16px}
+#modal .box{background:var(--ivory);padding:24px;border-radius:18px;width:min(400px,100%);border:2px solid var(--gold);animation:up .35s}
+#modal h3{margin-bottom:14px;color:var(--maroon)}
+#modal .row{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+#setup{background:#fff3cd;padding:12px;border-radius:10px;font-size:13px;margin-bottom:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <form id="lf">
+    <h1 class="script">Ganeshpraveen &amp; Sangeetha</h1>
+    <p class="sub">Wedding Budget Planner · Please sign in</p>
+    <div id="setup" hidden>Setup needed: add your Supabase URL and key at the top of the script in this file.</div>
+    <label>Email<input id="em" type="email" required autocomplete="username"></label>
+    <label>Password<input id="pw" type="password" required autocomplete="current-password"></label>
+    <div id="err"></div>
+    <button class="b" style="width:100%">Sign in</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <div><h1 class="script">Wedding Budget</h1><small>Ganeshpraveen &amp; Sangeetha · 11 Feb 2027</small></div>
+    <button class="b o s" id="out" style="color:var(--gold2)">Logout</button>
+  </header>
+  <main>
+    <div class="cards">
+      <div class="card"><span>Total Budget</span><b id="tB">0</b></div>
+      <div class="card"><span>Spent</span><b id="tS">0</b></div>
+      <div class="card" id="cR"><span>Remaining</span><b id="tR">0</b></div>
+      <div class="card"><span>Paid So Far</span><b id="tP">0</b></div>
+    </div>
+    <div class="charts">
+      <div class="card"><canvas id="c1"></canvas></div>
+      <div class="card"><canvas id="c2"></canvas></div>
+    </div>
+    <div class="bar"><h2>Categories</h2><button class="b s" data-a="addCat">+ Add Category</button></div>
+    <div id="list"></div>
+  </main>
+</div>
+<div id="modal" hidden></div>
+
+<script>
+/* ====== STEP: paste your Supabase values here ====== */
+const SUPABASE_URL='https://djpvvkmderbyankymnmc.supabase.co/rest/v1/';
+const SUPABASE_KEY='sb_publishable_c38XFkMwDLQBqWMvissqDw_bhrvYHnP';
+/* =================================================== */
+
+const $=s=>document.querySelector(s);
+const ready=!SUPABASE_URL.startsWith('PASTE');
+const sb=ready?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+const fmt=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const COL=['#a3152e','#c8963e','#2f6b4f','#5c0e1e','#e8742c','#7d5ba6','#2a7f9e','#d4274a','#8a9a3b','#b5651d','#4a4a4a','#e0a3b5'];
+let cats=[],ents=[],open=new Set(),ch1,ch2;
+
+/* ---------- auth ---------- */
+function show(loggedIn){$('#login').hidden=loggedIn;$('#app').hidden=!loggedIn}
+async function init(){
+  if(!ready){show(false);$('#setup').hidden=false;return}
+  const {data}=await sb.auth.getSession();
+  if(data.session){show(true);await load()}else show(false);
+}
+$('#lf').onsubmit=async e=>{
+  e.preventDefault();
+  if(!ready)return;
+  const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+  if(error){$('#err').textContent=error.message;return}
+  $('#err').textContent='';show(true);await load();
+};
+$('#out').onclick=async()=>{await sb.auth.signOut();show(false)};
+
+/* ---------- data ---------- */
+async function load(){
+  const [c,e]=await Promise.all([sb.from('categories').select('*').order('sort'),sb.from('entries').select('*').order('spent_on',{ascending:false})]);
+  if(c.error||e.error){alert((c.error||e.error).message);return}
+  cats=c.data;ents=e.data;render();
+}
+async function run(p){const {error}=await p;if(error)alert(error.message);await load()}
+
+/* ---------- ui helpers ---------- */
+function cu(sel,to){
+  const el=$(sel),t0=performance.now(),d=900;
+  (function f(t){const k=Math.min(1,(t-t0)/d),v=to*(1-Math.pow(1-k,3));el.textContent=fmt(v);if(k<1)requestAnimationFrame(f)})(t0);
+}
+function modal(title,fields,save){
+  const m=$('#modal');
+  m.innerHTML=`<form class="box"><h3>${title}</h3>${fields.map(f=>f.t==='checkbox'
+   ?`<label><input type="checkbox" name="${f.k}" ${f.v?'checked':''}>${f.l}</label>`
+   :`<label>${f.l}<input name="${f.k}" type="${f.t||'text'}" value="${esc(f.v)}" ${f.t==='number'?'step="any" min="0"':''} ${f.o?'':'required'}></label>`).join('')}
+   <div class="row"><button type="button" class="b o s" id="mx">Cancel</button><button class="b s">Save</button></div></form>`;
+  m.hidden=false;
+  const form=m.querySelector('form');
+  $('#mx').onclick=()=>m.hidden=true;
+  form.onsubmit=async e=>{e.preventDefault();const v={};fields.forEach(f=>{const el=form.elements[f.k];v[f.k]=f.t==='checkbox'?el.checked:el.value});m.hidden=true;await save(v)};
+  form.elements[fields[0].k].focus();
+}
+
+/* ---------- render ---------- */
+function render(){
+  const B=sum(cats.map(c=>c.budget)),S=sum(ents.map(e=>e.amount)),P=sum(ents.filter(e=>e.paid).map(e=>e.amount));
+  cu('#tB',B);cu('#tS',S);cu('#tR',B-S);cu('#tP',P);
+  $('#cR').className='card '+(B-S<0?'neg':'pos');
+  charts();
+  $('#list').innerHTML=cats.map((c,i)=>{
+    const es=ents.filter(e=>e.category_id===c.id),sp=sum(es.map(e=>e.amount)),pct=c.budget>0?Math.min(100,sp/c.budget*100):(sp?100:0);
+    return `<div class="cat ${open.has(c.id)?'open':''}" style="animation-delay:${i*60}ms">
+      <div class="ch" data-a="tog" data-id="${c.id}"><div class="n">${esc(c.name)}<small>${es.length} entr${es.length==1?'y':'ies'}</small></div>
+      <div class="amt">${fmt(sp)}<small>of ${fmt(c.budget)} · ${c.budget-sp<0?'over by '+fmt(sp-c.budget):fmt(c.budget-sp)+' left'}</small></div></div>
+      <div class="prog"><i class="${sp>c.budget?'over':''}" data-w="${pct}"></i></div>
+      <div class="body">${es.length?es.map(e=>`<div class="ent"><div class="t">${esc(e.title)}<small>${e.spent_on||''}${e.note?' · '+esc(e.note):''}</small></div>
+        <b>${fmt(e.amount)}</b><button class="tag ${e.paid?'p':''}" data-a="paid" data-id="${e.id}">${e.paid?'Paid':'Pending'}</button>
+        <button class="ic" data-a="editEnt" data-id="${e.id}" title="Edit">✏️</button><button class="ic" data-a="delEnt" data-id="${e.id}" title="Delete">🗑️</button></div>`).join(''):'<div class="empty">No entries yet</div>'}
+        <div class="acts"><button class="b s" data-a="addEnt" data-id="${c.id}">+ Add Entry</button><button class="b o s" data-a="editCat" data-id="${c.id}">Edit Category</button><button class="b o s" data-a="delCat" data-id="${c.id}">Delete</button></div></div></div>`}).join('');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.prog i').forEach(i=>i.style.width=i.dataset.w+'%')));
+}
+function charts(){
+  const names=cats.map(c=>c.name),bud=cats.map(c=>+c.budget),spt=cats.map(c=>sum(ents.filter(e=>e.category_id===c.id).map(e=>e.amount)));
+  const opt={responsive:true,maintainAspectRatio:false,animation:{duration:1400,easing:'easeOutQuart'}};
+  if(ch1)ch1.destroy();if(ch2)ch2.destroy();
+  ch1=new Chart($('#c1'),{type:'doughnut',data:{labels:names,datasets:[{data:bud,backgroundColor:COL,borderColor:'#fffaf0',borderWidth:3}]},
+    options:{...opt,cutout:'58%',plugins:{title:{display:true,text:'Budget split'},legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.label+': '+fmt(c.raw)}}}}});
+  ch2=new Chart($('#c2'),{type:'bar',data:{labels:names,datasets:[{label:'Budget',data:bud,backgroundColor:'#e6d3a6',borderRadius:6},{label:'Spent',data:spt,backgroundColor:'#a3152e',borderRadius:6}]},
+    options:{...opt,plugins:{title:{display:true,text:'Budget vs Spent'},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+fmt(c.raw)}}},scales:{y:{ticks:{callback:v=>'₹'+v/1000+'k'}},x:{ticks:{maxRotation:60,font:{size:10}}}}}});
+}
+
+/* ---------- actions ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]');if(!t)return;
+  const a=t.dataset.a,id=t.dataset.id,c=cats.find(x=>x.id===id),en=ents.find(x=>x.id===id);
+  if(a==='tog'){open.has(id)?open.delete(id):open.add(id);t.closest('.cat').classList.toggle('open')}
+  if(a==='addCat')modal('New Category',[{k:'name',l:'Category name'},{k:'budget',l:'Budget (₹)',t:'number',v:0}],v=>run(sb.from('categories').insert({name:v.name,budget:+v.budget,sort:cats.length+1})));
+  if(a==='editCat')modal('Edit Category',[{k:'name',l:'Name',v:c.name},{k:'budget',l:'Budget (₹)',t:'number',v:c.budget}],v=>run(sb.from('categories').update({name:v.name,budget:+v.budget}).eq('id',id)));
+  if(a==='delCat'&&confirm('Delete "'+c.name+'" and all its entries?'))run(sb.from('categories').delete().eq('id',id));
+  if(a==='addEnt'){open.add(id);modal('Add Entry · '+c.name,[{k:'title',l:'What was it for?'},{k:'amount',l:'Amount (₹)',t:'number'},{k:'spent_on',l:'Date',t:'date',v:new Date().toISOString().slice(0,10)},{k:'note',l:'Note (optional)',o:1},{k:'paid',l:'Already paid',t:'checkbox'}],
+    v=>run(sb.from('entries').insert({category_id:id,title:v.title,amount:+v.amount,spent_on:v.spent_on,note:v.note,paid:v.paid})))}
+  if(a==='editEnt')modal('Edit Entry',[{k:'title',l:'Title',v:en.title},{k:'amount',l:'Amount (₹)',t:'number',v:en.amount},{k:'spent_on',l:'Date',t:'date',v:en.spent_on},{k:'note',l:'Note',o:1,v:en.note},{k:'paid',l:'Already paid',t:'checkbox',v:en.paid}],
+    v=>run(sb.from('entries').update({title:v.title,amount:+v.amount,spent_on:v.spent_on,note:v.note,paid:v.paid}).eq('id',id)));
+  if(a==='delEnt'&&confirm('Delete this entry?'))run(sb.from('entries').delete().eq('id',id));
+  if(a==='paid')run(sb.from('entries').update({paid:!en.paid}).eq('id',id));
+});
+init();
+</script>
+</body>
+</html>
