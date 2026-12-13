@@ -74,6 +74,17 @@ h2{font-size:20px;color:var(--maroon)}
 #setup{background:#fff3cd;padding:12px;border-radius:10px;font-size:13px;margin-bottom:12px}
 body.ro [data-a="addCat"],body.ro [data-a="addEnt"],body.ro [data-a="editCat"],body.ro [data-a="delCat"],body.ro [data-a="editEnt"],body.ro [data-a="delEnt"],body.ro [data-a="addPay"]{display:none}
 body.ro .tag{pointer-events:none}
+/* tasks */
+.tk{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fffaf0;border:1.5px solid #e6d3a6;border-radius:14px;margin-bottom:8px;animation:up .5s both;flex-wrap:wrap}
+.tk .t{flex:1 1 180px}.tk .t small{display:block;opacity:.65;font-size:12px}
+.tk.done .t b{text-decoration:line-through;opacity:.5}
+.tk input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--leaf);cursor:pointer}
+.tk .due{font-size:11px;padding:3px 9px;border-radius:20px;background:#fdecc8;color:#9a6a1c}
+.tk .due.late{background:#f3dede;color:var(--red)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs .b.on{background:var(--maroon);color:var(--gold2)}
+body.ro [data-a="addTask"],body.ro [data-a="editTask"],body.ro [data-a="delTask"]{display:none}
+body.ro .tk input[type=checkbox]{pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -110,6 +121,9 @@ body.ro .tag{pointer-events:none}
     </div>
     <div class="bar"><h2>Categories</h2><button class="b s" data-a="addCat">+ Add Category</button></div>
     <div id="list"></div>
+    <div class="bar" style="margin-top:34px"><h2>📝 Notes &amp; Tasks</h2><button class="b s" data-a="addTask">+ Add Task</button></div>
+    <div class="tabs"><button class="b s on" data-a="tf" data-id="open">Pending</button><button class="b o s" data-a="tf" data-id="done">Done</button><button class="b o s" data-a="tf" data-id="all">All</button></div>
+    <div id="tasks"></div>
   </main>
 </div>
 <div id="modal" hidden></div>
@@ -127,7 +141,7 @@ const fmt=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
 const COL=['#a3152e','#c8963e','#2f6b4f','#5c0e1e','#e8742c','#7d5ba6','#2a7f9e','#d4274a','#8a9a3b','#b5651d','#4a4a4a','#e0a3b5'];
-let cats=[],ents=[],open=new Set(),ch1,ch2;
+let cats=[],ents=[],tasks=[],tfilter='open',open=new Set(),ch1,ch2;
 
 /* ---------- auth ---------- */
 function show(loggedIn){$('#login').hidden=loggedIn;$('#app').hidden=!loggedIn}
@@ -152,9 +166,10 @@ async function setRole(){
 }
 /* ---------- data ---------- */
 async function load(){
-  const [c,e]=await Promise.all([sb.from('categories').select('*').order('sort'),sb.from('entries').select('*').order('spent_on',{ascending:false})]);
+  const [c,e,t]=await Promise.all([sb.from('categories').select('*').order('sort'),sb.from('entries').select('*').order('spent_on',{ascending:false}),sb.from('tasks').select('*').order('created_at',{ascending:false})]);
   if(c.error||e.error){alert((c.error||e.error).message);return}
-  cats=c.data;ents=e.data;render();
+  if(t.error)console.warn('tasks table:',t.error.message);
+  cats=c.data;ents=e.data;tasks=t.data||[];render();
 }
 async function run(p){const {error}=await p;if(error)alert(error.message);await load()}
 
@@ -196,7 +211,19 @@ function render(){
         <div class="m"><b>${fmt(e.amount)}</b><small>paid ${fmt(e.paid_amount)} · due ${fmt(Math.max(0,e.amount-e.paid_amount))}</small></div><button class="tag ${st(e).c}" data-a="paid" data-id="${e.id}">${st(e).t}</button><button class="ic" data-a="addPay" data-id="${e.id}" title="Add payment">💰</button>
         <button class="ic" data-a="editEnt" data-id="${e.id}" title="Edit">✏️</button><button class="ic" data-a="delEnt" data-id="${e.id}" title="Delete">🗑️</button><div class="pb"><i style="width:${pc(e)}%"></i></div></div>`).join(''):'<div class="empty">No entries yet</div>'}
         <div class="acts"><button class="b s" data-a="addEnt" data-id="${c.id}">+ Add Entry</button><button class="b o s" data-a="editCat" data-id="${c.id}">Edit Category</button><button class="b o s" data-a="delCat" data-id="${c.id}">Delete</button></div></div></div>`}).join('');
+  renderTasks();
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.prog i').forEach(i=>i.style.width=i.dataset.w+'%')));
+}
+function renderTasks(){
+  const today=new Date().toISOString().slice(0,10);
+  const list=tasks.filter(t=>tfilter==='all'||(tfilter==='done'?t.done:!t.done));
+  document.querySelectorAll('[data-a="tf"]').forEach(b=>{const on=b.dataset.id===tfilter;b.classList.toggle('on',on);b.classList.toggle('o',!on)});
+  $('#tasks').innerHTML=list.length?list.map((t,i)=>`<div class="tk ${t.done?'done':''}" style="animation-delay:${i*40}ms">
+    <input type="checkbox" data-a="toggleTask" data-id="${t.id}" ${t.done?'checked':''}>
+    <div class="t"><b>${esc(t.title)}</b>${t.note?`<small>${esc(t.note)}</small>`:''}</div>
+    ${t.due_on?`<span class="due ${!t.done&&t.due_on<today?'late':''}">${!t.done&&t.due_on<today?'Overdue · ':'Due '}${t.due_on}</span>`:''}
+    <button class="ic" data-a="editTask" data-id="${t.id}" title="Edit">✏️</button><button class="ic" data-a="delTask" data-id="${t.id}" title="Delete">🗑️</button></div>`).join('')
+    :'<div class="empty">'+(tasks.length?'Nothing here':'No tasks yet — add your first one!')+'</div>';
 }
 function charts(){
   const names=cats.map(c=>c.name),bud=cats.map(c=>+c.budget),spt=cats.map(c=>sum(ents.filter(e=>e.category_id===c.id).map(e=>e.amount)));
@@ -212,6 +239,11 @@ function charts(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t)return;if(document.body.classList.contains('ro')&&t.dataset.a!=='tog')return;
   const a=t.dataset.a,id=t.dataset.id,c=cats.find(x=>x.id===id),en=ents.find(x=>x.id===id);
+  if(a==='tf'){tfilter=id;renderTasks();return}
+  if(a==='addTask')modal('New Task',[{k:'title',l:'Task / note'},{k:'due_on',l:'Due date (optional)',t:'date',o:1},{k:'note',l:'Details (optional)',o:1}],v=>run(sb.from('tasks').insert({title:v.title,note:v.note,due_on:v.due_on||null})));
+  if(a==='editTask'){const k=tasks.find(x=>x.id===id);modal('Edit Task',[{k:'title',l:'Task / note',v:k.title},{k:'due_on',l:'Due date (optional)',t:'date',o:1,v:k.due_on},{k:'note',l:'Details (optional)',o:1,v:k.note}],v=>run(sb.from('tasks').update({title:v.title,note:v.note,due_on:v.due_on||null}).eq('id',id)))}
+  if(a==='delTask'&&confirm('Delete this task?'))run(sb.from('tasks').delete().eq('id',id));
+  if(a==='toggleTask'){const k=tasks.find(x=>x.id===id);run(sb.from('tasks').update({done:!k.done}).eq('id',id))}
   if(a==='tog'){open.has(id)?open.delete(id):open.add(id);t.closest('.cat').classList.toggle('open')}
   if(a==='addCat')modal('New Category',[{k:'name',l:'Category name'},{k:'budget',l:'Budget (₹)',t:'number',v:0}],v=>run(sb.from('categories').insert({name:v.name,budget:+v.budget,sort:cats.length+1})));
   if(a==='editCat')modal('Edit Category',[{k:'name',l:'Name',v:c.name},{k:'budget',l:'Budget (₹)',t:'number',v:c.budget}],v=>run(sb.from('categories').update({name:v.name,budget:+v.budget}).eq('id',id)));
